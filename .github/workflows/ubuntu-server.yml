@@ -25,6 +25,7 @@ jobs:
           docker compose -f deploy/compose.yaml --env-file deploy/.env.example config --quiet
           docker run --rm -e SITE_ADDRESS=localhost -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
           docker run --rm -e SITE_ADDRESS=109.122.254.63 -v "$PWD/deploy/Caddyfile.ip:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+          docker run --rm -e SITE_ADDRESS=109.122.254.63 -e DASHBOARD_DOMAIN=solardashboard.ir -v "$PWD/deploy/Caddyfile.ip-and-domain:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
       - name: Build Ubuntu-compatible container
         run: docker build -f deploy/Dockerfile -t atlas-ci .
       - name: Start container with synthetic workbooks

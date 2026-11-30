@@ -1,0 +1,25 @@
+{
+    default_sni {$SITE_ADDRESS}
+}
+
+(dashboard) {
+    encode zstd gzip
+    reverse_proxy app:8080 {
+        transport http {
+            response_header_timeout 120s
+        }
+    }
+}
+
+{$SITE_ADDRESS} {
+    tls {
+        issuer acme https://acme-v02.api.letsencrypt.org/directory {
+            profile shortlived
+        }
+    }
+    import dashboard
+}
+
+{$DASHBOARD_DOMAIN} {
+    import dashboard
+}

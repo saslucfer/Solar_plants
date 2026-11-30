@@ -32,6 +32,8 @@ Set `SITE_ADDRESS` to your domain (for example `solar.your-domain.ir`) and `PUBL
 
 To use a public IP before domain DNS is ready, set `SITE_ADDRESS=YOUR_SERVER_IP`, `PUBLIC_ORIGIN=https://YOUR_SERVER_IP`, and `CADDY_CONFIG_FILE=./Caddyfile.ip`. This configuration explicitly requests a [short-lived Let's Encrypt IP certificate](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability) and lets Caddy renew it automatically. Ports 80/443 must reach this server. When switching to the domain, update the two address values, remove `CADDY_CONFIG_FILE`, and rerun the start script. Administrator sign-in requires HTTPS. Do not expose the Python/Gunicorn port directly.
 
+To keep the IP working while also preparing a domain, use `CADDY_CONFIG_FILE=./Caddyfile.ip-and-domain`, `SITE_ADDRESS=YOUR_SERVER_IP`, `DASHBOARD_DOMAIN=your-domain.ir`, and leave `PUBLIC_ORIGIN=` empty. Caddy serves only these configured hosts; write requests must match the current request's origin and pass the session's CSRF check. Domain certificate requests retry automatically while DNS is pending. Once its A record reaches the server, Caddy can validate and activate the domain without another application change. The IP keeps its separate certificate.
+
 ## 3. Start and set the password
 
 ```bash
