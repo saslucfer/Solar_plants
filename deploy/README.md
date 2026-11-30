@@ -30,7 +30,7 @@ sudo nano .env
 
 Set `SITE_ADDRESS` to your domain (for example `solar.your-domain.ir`) and `PUBLIC_ORIGIN` to its exact HTTPS URL (`https://solar.your-domain.ir`). Caddy obtains and renews the certificate automatically when the domain reaches the server and ports 80/443 are open.
 
-For an initial IP-only viewing test, set both values to `http://YOUR_SERVER_IP`. Public viewing and PDF downloads work over HTTP, but administrator sign-in is deliberately HTTPS-only. Configure a trusted HTTPS address before using the administrator account. Do not expose the Python/Gunicorn port directly.
+To use a public IP before domain DNS is ready, set `SITE_ADDRESS=YOUR_SERVER_IP`, `PUBLIC_ORIGIN=https://YOUR_SERVER_IP`, and `CADDY_CONFIG_FILE=./Caddyfile.ip`. This configuration explicitly requests a [short-lived Let's Encrypt IP certificate](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability) and lets Caddy renew it automatically. Ports 80/443 must reach this server. When switching to the domain, update the two address values, remove `CADDY_CONFIG_FILE`, and rerun the start script. Administrator sign-in requires HTTPS. Do not expose the Python/Gunicorn port directly.
 
 ## 3. Start and set the password
 
