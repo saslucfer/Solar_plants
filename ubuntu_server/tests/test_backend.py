@@ -72,7 +72,7 @@ class BackendTests(unittest.TestCase):
         for plant in PLANTS:
             fixture_book(self.folder / plant[2], named_columns=plant[0] not in {"natanz", "shahreza"}, sheets=2 if plant[0] == "natanz" else 1)
         self.store = Store(self.folder)
-        self.app = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": False})
+        self.app = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": False, "PUBLIC_ORIGIN": "http://localhost"})
         self.client = self.app.test_client()
         self.password = "Synthetic test password 1234"
         (self.folder / ".admin-password.hash").write_text(generate_password_hash(self.password))
@@ -164,7 +164,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(edited.json["note"]["revision"], 2)
         conflict = self.client.post("/api/notes", json={**body, "id": first["id"], "expectedRevision": 1}, headers=headers)
         self.assertEqual(conflict.status_code, 409)
-        fresh_app = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": False})
+        fresh_app = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": False, "PUBLIC_ORIGIN": "http://localhost"})
         self.assertEqual(len(fresh_app.test_client().get("/api/notes").json["notes"]), 2)
         self.assertTrue((self.folder / "project-notes.json.bak").exists())
         self.assertNotEqual(first["plantId"], second["plantId"])
@@ -199,7 +199,7 @@ class BackendTests(unittest.TestCase):
         for value in ("1405/13/01", "1405/12/30", "1405/07/31", "not-a-date"):
             with self.assertRaises(ApiError):
                 normalize_date(value)
-        secure = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": True}).test_client()
+        secure = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": True, "PUBLIC_ORIGIN": "http://localhost"}).test_client()
         self.assertEqual(secure.post("/api/session", json={"password": self.password}).status_code, 426)
 
 
