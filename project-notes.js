@@ -4,7 +4,7 @@
   const kinds = { note: 'یادداشت', comment: 'کامنت', report: 'گزارش' };
   const dateFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' });
   const number = value => new Intl.NumberFormat('fa-IR').format(value);
-  const canConnect = location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname);
+  const canConnect = ['http:', 'https:'].includes(location.protocol);
   const drafts = new Map();
   let plants = [], notes = [], project = '', editing = null;
   let ready = false, saving = false, refreshing = false, generation = 0, fingerprint = '';
@@ -22,9 +22,10 @@
     $('note-kind').value = value.kind || 'note'; $('note-title').value = value.title || ''; $('note-body').value = value.body || '';
   }
   function controls() {
+    const canEdit = !window.ATLAS_ACCESS || window.ATLAS_ACCESS.canEdit;
     $('note-project').disabled = saving || Boolean(editing) || !plants.length;
-    ['note-kind', 'note-title', 'note-body'].forEach(id => { $(id).disabled = saving || !canConnect; });
-    $('note-save').disabled = !ready || saving || !project;
+    ['note-kind', 'note-title', 'note-body'].forEach(id => { $(id).disabled = saving || !canConnect || !canEdit; });
+    $('note-save').disabled = !ready || saving || !project || !canEdit;
     $('note-save').textContent = saving ? 'در حال ذخیره…' : editing ? 'ذخیره ویرایش' : 'ثبت توضیحات';
     $('note-cancel').hidden = !editing; $('note-cancel').disabled = saving;
     $('notes-refresh').disabled = !canConnect || refreshing || saving;
@@ -48,7 +49,7 @@
         time.dateTime = note.updatedAt; header.append(time);
         if (note.title) { const title = node('h4', '', note.title); title.dir = 'auto'; card.append(title); }
         const body = node('p', 'project-note-body', note.body); body.dir = 'auto';
-        const edit = node('button', 'text-button note-edit', 'ویرایش'); edit.type = 'button'; edit.dataset.noteId = note.id; edit.disabled = saving;
+        const edit = node('button', 'text-button note-edit', 'ویرایش'); edit.type = 'button'; edit.dataset.noteId = note.id; edit.disabled = saving; edit.hidden = Boolean(window.ATLAS_ACCESS && !window.ATLAS_ACCESS.canEdit);
         card.prepend(header); card.append(body, edit);
         return card;
       }));
@@ -68,6 +69,7 @@
   } };
   async function responseJson(response) {
     const body = await response.json();
+    if (response.status === 401) await window.ATLAS_ACCESS?.refresh();
     if (!response.ok) throw new Error(body.error || 'ذخیره یا دریافت یادداشت‌ها انجام نشد.');
     return body;
   }
@@ -91,14 +93,14 @@
   }
   $('note-project').addEventListener('change', event => { changeProject(event.target.value); render(); });
   $('note-form').addEventListener('submit', async event => {
-    event.preventDefault(); if (!ready || saving) return;
+    event.preventDefault(); if (!ready || saving || (window.ATLAS_ACCESS && !window.ATLAS_ACCESS.canEdit)) return;
     const value = formValue();
     if (!value.body.trim()) { feedback('متن توضیحات را وارد کنید.', true); $('note-body').focus(); return; }
     saving = true; generation++; controls();
     const payload = { ...value, plantId: project };
     if (editing) Object.assign(payload, { id: editing.id, expectedRevision: editing.revision });
     try {
-      const result = await responseJson(await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
+      const result = await responseJson(await fetch('/api/notes', { method: 'POST', headers: window.ATLAS_ACCESS?.headers() || { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
       notes = notes.filter(note => note.id !== result.note.id).concat(result.note);
       fingerprint = JSON.stringify(notes);
       const wasEditing = Boolean(editing); editing = null;
@@ -109,7 +111,7 @@
     finally { saving = false; render(); }
   });
   $('notes-list').addEventListener('click', event => {
-    const button = event.target.closest('[data-note-id]'); if (!button || saving) return;
+    const button = event.target.closest('[data-note-id]'); if (!button || saving || (window.ATLAS_ACCESS && !window.ATLAS_ACCESS.canEdit)) return;
     const record = notes.find(note => note.id === button.dataset.noteId); if (!record) return;
     if (!editing) drafts.set(project, formValue());
     editing = { ...record }; fillForm(record); render();
@@ -118,6 +120,7 @@
   $('note-cancel').addEventListener('click', () => { editing = null; fillForm(drafts.get(project)); render(); feedback('ویرایش لغو شد.'); });
   $('notes-refresh').addEventListener('click', () => refresh(true));
   window.addEventListener('focus', () => refresh());
+  window.addEventListener('atlas-access-change', render);
   setInterval(() => refresh(), 15000);
   controls();
   if (canConnect) refresh();

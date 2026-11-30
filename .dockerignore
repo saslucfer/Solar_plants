@@ -1,0 +1,17 @@
+**
+!ubuntu_server/
+!ubuntu_server/**
+!fonts/
+!fonts/**
+!index.html
+!app.js
+!project-notes.js
+!pdf-export.js
+!server-access.js
+!server-access.css
+!style.css
+!theme.css
+!deploy/
+!deploy/Dockerfile
+**/__pycache__/
+**/*.pyc

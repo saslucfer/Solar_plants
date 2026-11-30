@@ -49,7 +49,9 @@
     document.documentElement.dataset.connection = live ? 'live' : 'offline';
     $('connection-status').textContent = live ? 'متصل به فایل‌های اکسل' : 'نمای آفلاین؛ بدون امکان ویرایش';
     if (live) {
-      $('sync-note').textContent = 'تاریخ شمسی را وارد کنید و «ثبت» را بزنید؛ کلید Enter یا خروج از کادر هم تاریخ را در فایل اکسل ذخیره می‌کند.';
+      $('sync-note').textContent = window.ATLAS_ACCESS?.hosted && !window.ATLAS_ACCESS.canEdit
+        ? 'نمای عمومی؛ برای تغییر وضعیت یا تاریخ مدارک، از گزینهٔ «ورود مدیر» وارد شوید.'
+        : 'تاریخ شمسی را وارد کنید و «ثبت» را بزنید؛ کلید Enter یا خروج از کادر هم تاریخ را در فایل اکسل ذخیره می‌کند.';
     } else {
       const launcher = el('bdi', 'launcher-name', 'start-dashboard.cmd'); launcher.dir = 'ltr';
       $('sync-note').replaceChildren('برای ویرایش و همگام‌سازی با اکسل، فایل ', launcher, ' را اجرا کنید.');
@@ -64,6 +66,7 @@
   }
   async function readResponse(response) {
     const body = await response.json();
+    if (response.status === 401) await window.ATLAS_ACCESS?.refresh();
     if (!response.ok) throw new Error(body.error || 'ارتباط با فایل اکسل برقرار نشد.');
     return body;
   }
@@ -97,13 +100,14 @@
     }
   }
   async function saveDocument(doc, status, lastChange) {
+    if (window.ATLAS_ACCESS && !window.ATLAS_ACCESS.canEdit) { showToast('برای ویرایش اطلاعات، ابتدا به‌عنوان مدیر وارد شوید.'); return false; }
     if (!live) { showToast('برای ویرایش، start-dashboard.cmd را اجرا کنید.'); return false; }
     if (writing.has(doc.id)) return false;
     writing.add(doc.id);
     try {
       const response = await fetch('/api/document', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: window.ATLAS_ACCESS?.headers() || { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: doc.id, status, lastChange, expectedStatus: doc.status, expectedLastChange: doc.lastChange || '' })
       });
       const result = await readResponse(response);
@@ -322,18 +326,18 @@
     statusSelect.setAttribute('aria-label', `وضعیت ${doc.title}`);
     statusOrder.forEach(key => statusSelect.append(new Option(STATUS[key].label, key)));
     statusSelect.value = status;
-    statusSelect.disabled = !live;
+    statusSelect.disabled = !live || (window.ATLAS_ACCESS && !window.ATLAS_ACCESS.canEdit);
     statusWrap.append(statusSelect); statusCell.append(statusWrap); row.append(statusCell);
     const dateCell = el('td', 'date-cell');
     const dateWrap = el('div', 'date-entry');
     const dateInput = el('input', 'date-input');
     dateInput.type = 'text'; dateInput.inputMode = 'numeric'; dateInput.placeholder = persianDigits(todayPersian());
     dateInput.maxLength = 10; dateInput.value = persianDigits(effectiveDate(doc));
-    dateInput.disabled = !live;
+    dateInput.disabled = !live || (window.ATLAS_ACCESS && !window.ATLAS_ACCESS.canEdit);
     dateInput.setAttribute('aria-label', `تاریخ آخرین تغییر وضعیت ${doc.title}`);
     const saveDate = el('button', 'save-date-button', 'ثبت'); saveDate.type = 'button';
-    saveDate.title = 'ذخیره تاریخ این مدرک در فایل اکسل'; saveDate.disabled = !live;
-    const today = el('button', 'today-button', 'امروز'); today.type = 'button'; today.title = 'ثبت تاریخ امروز به تقویم شمسی'; today.disabled = !live;
+    saveDate.title = 'ذخیره تاریخ این مدرک در فایل اکسل'; saveDate.disabled = dateInput.disabled;
+    const today = el('button', 'today-button', 'امروز'); today.type = 'button'; today.title = 'ثبت تاریخ امروز به تقویم شمسی'; today.disabled = dateInput.disabled;
     dateWrap.append(dateInput, saveDate, today); dateCell.append(dateWrap); row.append(dateCell);
     return row;
   }
@@ -375,7 +379,9 @@
     download(`solar-mdl-${dateStamp()}.csv`, '\ufeff' + [columns, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   }
   updateConnectionLabel(); updateDashboardDate(); updateSourceDate(); renderAll();
-  if (location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname)) await refreshFromExcel();
+  window.addEventListener('atlas-access-change', () => { updateConnectionLabel(); renderDocuments(); });
+  await window.ATLAS_ACCESS?.ready;
+  if (['http:', 'https:'].includes(location.protocol)) await refreshFromExcel();
 
   $('plant-grid').addEventListener('click', event => {
     const button = event.target.closest('[data-plant]');

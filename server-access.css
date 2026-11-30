@@ -1,0 +1,13 @@
+.server-access-button { white-space: nowrap; padding: 3px 12px; font-size: 17px; }
+.server-access-button[hidden], .server-access-dialog [hidden], .note-edit[hidden], #note-cancel[hidden] { display: none !important; }
+.server-access-dialog { width: min(460px, calc(100vw - 30px)); padding: 24px; color: var(--ink, #17333a); background: var(--surface, #fff); border: 1px solid var(--line, #dce7e7); border-radius: 18px; font: inherit; }
+.server-access-dialog::backdrop { background: #12313f88; backdrop-filter: blur(3px); }
+.server-access-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.server-access-head h2 { font-size: 26px; margin: 0; }
+.server-access-dialog p { font-size: 19px; line-height: 1.9; }
+.server-access-dialog label { display: block; margin: 16px 0; font-size: 21px; }
+.server-access-dialog input, .server-access-dialog select { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; font: inherit; color: inherit; background: var(--surface-2, #f7faf9); border: 1px solid var(--line, #dce7e7); border-radius: 9px; }
+.server-access-dialog input { direction: ltr; }
+.server-access-dialog .primary-button { border: 0; cursor: pointer; }
+.server-access-feedback { color: #b3604e; }
+@media(max-width: 680px) { .server-access-button { font-size: 16px; padding: 6px 9px; margin-inline-start: 2px; } }

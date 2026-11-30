@@ -6,3 +6,8 @@ project-notes.json
 project-notes.json.bak
 project-notes.*.tmp
 project-notes.lock
+data/
+deploy/.env
+__pycache__/
+*.pyc
+.venv/

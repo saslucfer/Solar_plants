@@ -1,0 +1,81 @@
+# Ubuntu / ParsPack deployment
+
+This backend runs without Windows or Microsoft Excel. The dashboard is publicly viewable; document and note changes require the administrator password. Saved notes and PDF reports are also publicly readable. Raw Excel downloads require administrator access.
+
+## 1. Prepare the server
+
+Use an Ubuntu server with Docker Engine and the Docker Compose plugin installed using the [official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/). The application uses Chromium to generate Persian PDFs. Allow inbound TCP 80 and 443; keep SSH available. Check for an existing web server before assigning those ports.
+
+Clone the repository to `/opt/solar-plants`. Keep application code and data separate:
+
+```bash
+sudo git clone https://github.com/saslucfer/Solar_plants.git /opt/solar-plants
+sudo mkdir -p /opt/solar-plants/data
+```
+
+Upload all nine original `* MDL.xlsx` files into `/opt/solar-plants/data/` using SFTP or SCP. Also upload your existing `project-notes.json` and, if present, `project-notes.json.bak` from the Windows dashboard folder. These private data files are excluded from Git and from the Docker image.
+
+After deployment, the files **on the server** are the working copies. Browser edits update those Excel files. Files remaining on your PC are separate copies; they do not synchronize across the Internet automatically. After administrator sign-in, the “حساب مدیر” dialog offers a download of the current Excel file for each plant.
+
+## 2. Address and HTTPS
+
+Point the domain's DNS A record to the server's public IPv4 address. If you add an AAAA record, it must point to working IPv6 on the same server.
+
+```bash
+cd /opt/solar-plants/deploy
+sudo cp .env.example .env
+sudo chmod 600 .env
+sudo nano .env
+```
+
+Set `SITE_ADDRESS` to your domain (for example `solar.your-domain.ir`) and `PUBLIC_ORIGIN` to its exact HTTPS URL (`https://solar.your-domain.ir`). Caddy obtains and renews the certificate automatically when the domain reaches the server and ports 80/443 are open.
+
+For an initial IP-only viewing test, set both values to `http://YOUR_SERVER_IP`. Public viewing and PDF downloads work over HTTP, but administrator sign-in is deliberately HTTPS-only. Configure a trusted HTTPS address before using the administrator account. Do not expose the Python/Gunicorn port directly.
+
+## 3. Start and set the password
+
+```bash
+sudo bash /opt/solar-plants/deploy/start-ubuntu.sh
+cd /opt/solar-plants/deploy
+sudo docker compose exec app python -m ubuntu_server.manage set-password
+```
+
+The password command prompts securely; it does not put the password in a URL, Git file, command argument or log. It stores a password hash in the data folder. Changing the password revokes earlier administrator sessions. Visit the HTTPS dashboard and use “ورود مدیر” to edit. Guests can view project data and download the full PDF, but cannot change it.
+
+```bash
+sudo docker compose ps
+sudo docker compose logs --tail=100 app caddy
+```
+
+The containers restart after a server reboot. The application runs as a non-root user with a read-only container filesystem; only the persistent data folder and temporary working space are writable. Do not change the app to multiple Gunicorn workers without reviewing cache and rate-limit coordination. File writes already use a shared file lock, atomic replacement and backups.
+
+## 4. Backups, updates and Excel uploads
+
+```bash
+sudo bash /opt/solar-plants/deploy/backup.sh /var/backups/solar-plants
+```
+
+Backups contain the nine current workbooks, saved project notes and account/session files. Keep a copy away from the VPS. They contain project data and administrator password hashes; the script creates them with private permissions. Schedule the command daily through root's crontab if desired. Existing per-edit workbook backups remain under `data/workbook-backups/`.
+
+Before an update, make a backup. Update only the code and rebuild; keep `data/`, `deploy/.env` and Caddy's certificate volumes:
+
+```bash
+cd /opt/solar-plants/deploy
+sudo bash backup.sh /var/backups/solar-plants
+cd ..
+sudo git pull --ff-only
+sudo bash deploy/start-ubuntu.sh
+```
+
+To replace an Excel workbook with a version edited on your PC: back up, stop the app with `sudo docker compose stop app`, upload the exact original filename into `data/`, then run `sudo bash /opt/solar-plants/deploy/start-ubuntu.sh`. This avoids an upload replacing browser edits in progress. Download the latest server workbook first to avoid uploading an older copy.
+
+For disaster recovery, stop the app, restore the contents of a trusted backup archive into the data folder, and run the start script again. Do not run `docker compose down -v` during ordinary updates, since that removes Caddy certificate volumes.
+
+## Local backend verification
+
+```bash
+python -m pip install -r ubuntu_server/requirements.txt
+python -m unittest discover -s ubuntu_server/tests -v
+```
+
+The tests create temporary Excel fixtures and never edit the original workbooks. A local development run can use `ATLAS_DATA_DIR` pointing at copies, `ATLAS_COOKIE_SECURE=false`, and `python -m ubuntu_server.app`; production uses Gunicorn behind Caddy with secure cookies.

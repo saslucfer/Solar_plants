@@ -9,14 +9,15 @@
   const feedback = document.createElement('span');
   feedback.className = 'subtle'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
   actions.prepend(button); actions.append(feedback);
-  const local = location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname);
+  const local = ['http:', 'https:'].includes(location.protocol);
   button.disabled = !local;
   if (!local) {
     button.title = 'برای گزارش کامل PDF، فایل start-dashboard.cmd را اجرا کنید.';
     feedback.textContent = 'برای گزارش کامل PDF، داشبورد را با راه‌انداز اجرا کنید.';
   }
   button.addEventListener('click', async () => {
-    if (document.querySelector('#document-rows .date-input:disabled, #document-rows .status-select:disabled') || document.getElementById('note-save')?.textContent === 'در حال ذخیره…') {
+    const readOnly = window.ATLAS_ACCESS?.hosted && !window.ATLAS_ACCESS.canEdit;
+    if ((!readOnly && document.querySelector('#document-rows .date-input:disabled, #document-rows .status-select:disabled')) || document.getElementById('note-save')?.textContent === 'در حال ذخیره…') {
       feedback.textContent = 'ابتدا بارگذاری یا ذخیرهٔ تغییرات را کامل کنید و دوباره گزارش بگیرید.';
       return;
     }

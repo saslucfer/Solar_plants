@@ -1,0 +1,59 @@
+name: Ubuntu server
+on:
+  push:
+    paths: ['ubuntu_server/**', 'deploy/**', 'server-access.*', 'app.js', 'project-notes.js', 'pdf-export.js', 'index.html', '.dockerignore', '.github/workflows/ubuntu-server.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r ubuntu_server/requirements.txt
+      - run: python -m unittest discover -s ubuntu_server/tests -v
+      - name: Validate deployment configuration
+        run: |
+          bash -n deploy/start-ubuntu.sh deploy/backup.sh
+          docker compose -f deploy/compose.yaml --env-file deploy/.env.example config --quiet
+          docker run --rm -e SITE_ADDRESS=localhost -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Build Ubuntu-compatible container
+        run: docker build -f deploy/Dockerfile -t atlas-ci .
+      - name: Start container with synthetic workbooks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from ubuntu_server.storage import PLANTS
+          from ubuntu_server.tests.test_backend import fixture_book
+          folder = Path('.ci-data')
+          folder.mkdir()
+          for plant in PLANTS:
+              fixture_book(folder / plant[2], named_columns=plant[0] not in {'natanz','shahreza'}, sheets=2 if plant[0] == 'natanz' else 1)
+          PY
+          sudo chown -R 10001:10001 .ci-data
+          docker run -d --name atlas-ci --read-only --tmpfs /tmp:rw,size=536870912,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 -v "$PWD/.ci-data:/data" atlas-ci
+          for attempt in $(seq 1 30); do
+              if curl --fail --silent http://127.0.0.1:18080/healthz; then break; fi
+              sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:18080/api/data > .ci-data.json
+          python -c "import json; d=json.load(open('.ci-data.json')); assert len(d['data']['documents']) == 27"
+      - name: Generate actual Persian PDF in the container
+        run: |
+          curl --fail --silent --max-time 90 http://127.0.0.1:18080/api/report.pdf -o .ci-report.pdf
+          python - <<'PY'
+          from pathlib import Path
+          content = Path('.ci-report.pdf').read_bytes()
+          assert content.startswith(b'%PDF-') and len(content) > 20000
+          assert b'/ToUnicode' in content and b'/FontFile2' in content
+          PY
+      - name: Container diagnostics
+        if: always()
+        run: docker logs atlas-ci || true

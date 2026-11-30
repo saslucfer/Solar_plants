@@ -1,0 +1,20 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش جامع مدارک نیروگاه‌های خورشیدی</title><link rel="stylesheet" href="report.css"></head><body>
+{% macro documents_table(documents) -%}
+<table class="documents"><thead><tr><th>ردیف اکسل</th><th>نام مدرک</th><th>شماره مدرک</th><th>بخش</th><th>وضعیت</th><th>آخرین تغییر وضعیت</th></tr></thead><tbody>
+{% for doc in documents %}<tr class="document-row"><td>{{ doc.sourceRow|fa }}</td><td dir="auto" class="document-title">{{ doc.title }}</td><td class="code" dir="ltr">{{ doc.code or '—' }}</td><td dir="auto">{{ doc.category }}</td><td class="status-{{ doc.status }}">{{ labels.get(doc.status, 'نامشخص') }}</td><td>{{ doc.lastChange|fa if doc.lastChange else 'ثبت نشده' }}</td></tr>{% endfor %}
+</tbody></table>
+{%- endmacro %}
+<header><h1>گزارش جامع مدارک نیروگاه‌های خورشیدی</h1><p>اطلس مدارک — همهٔ پروژه‌ها و تمام داده‌های ذخیره‌شده</p><p class="meta">تاریخ تهیه گزارش (تهران): {{ now|stamp }}</p><p class="meta">آخرین خواندن مدارک از اکسل: {{ data.generatedAt|stamp }}</p></header>
+<div class="summary">{% for label, count in [('نیروگاه', data.plants|length), ('کل مدارک', data.documents|length), ('تأیید شده (' ~ (rate|fa) ~ '٪)', approved), ('نیازمند پیگیری بیش از یک هفته', overdue), ('یادداشت، کامنت و گزارش', notes|length)] %}<div class="metric"><strong>{{ count|fa }}</strong><span>{{ label }}</span></div>{% endfor %}</div>
+<p class="explanation">این گزارش شامل همهٔ نیروگاه‌ها و تمام ردیف‌های مدارک است و به فیلترها یا صفحهٔ انتخاب‌شده در داشبورد محدود نمی‌شود. {{ missing|fa }} مدرک بدون تاریخ معتبر است. در فهرست پیگیری، فقط مدارک تأییدنشده با تاریخ معتبرِ قدیمی‌تر از هفت روز پیشِ امروز تهران آمده‌اند. پیش‌نویس‌های ثبت‌نشده در گزارش نیستند.</p>
+<h2>خلاصهٔ وضعیت پروژه‌ها</h2><table><thead><tr><th>نیروگاه</th><th>کل مدارک</th><th>تأیید شده</th><th>در انتظار تأیید</th><th>در انتظار اصلاح</th><th>ارسال نشده</th><th>نامشخص</th><th>نیازمند پیگیری</th><th>توضیحات ثبت‌شده</th></tr></thead><tbody>
+{% for project in projects %}<tr><td>{{ project.plant.name }}</td><td>{{ project.documents|length|fa }}</td>{% for status in ['approved','pending','revision','not-sent','unknown'] %}<td>{{ project.counts[status]|fa }}</td>{% endfor %}<td>{{ project.overdue|fa }}</td><td>{{ project.notes|length|fa }}</td></tr>{% endfor %}
+</tbody></table>
+{% for project in projects %}<section class="project"><div class="project-head"><h2>نیروگاه {{ project.plant.name }}</h2><p class="meta">فایل منبع: <bdi dir="ltr">{{ project.plant.file }}</bdi> | برگه: <bdi dir="auto">{{ project.plant.sheet }}</bdi> | تعداد مدارک: {{ project.documents|length|fa }} | تأیید شده: {{ project.rate|fa }}٪</p></div>
+<h3>فهرست کامل مدارک</h3>{{ documents_table(project.documents) }}
+<h3>مدارک تأییدنشده با گذشت بیش از یک هفته</h3>
+{% for group in project.groups %}<h3>{{ group.label }} — {{ group.documents|length|fa }} مدرک</h3>{% if group.documents %}{{ documents_table(group.documents) }}{% else %}<p class="empty">مدرک واجد شرایطی وجود ندارد.</p>{% endif %}{% endfor %}
+<h3>یادداشت‌ها، کامنت‌ها و گزارش‌های پروژه — {{ project.notes|length|fa }} مورد</h3>
+{% for note in project.notes %}<article class="note"><p class="note-meta">نوع: {{ kinds.get(note.kind, 'یادداشت') }} | ثبت: {{ note.createdAt|stamp }} | آخرین ویرایش: {{ note.updatedAt|stamp }}</p>{% if note.title %}<h4 dir="auto">{{ note.title }}</h4>{% endif %}<div class="note-body" dir="auto">{{ note.body }}</div></article>{% else %}<p class="empty">برای این نیروگاه توضیحی ثبت نشده است.</p>{% endfor %}
+</section>{% endfor %}
+</body></html>

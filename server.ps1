@@ -245,7 +245,7 @@ try {
                 Send-Json $response 200 $result
             }
             elseif ($request.HttpMethod -eq 'GET') {
-                $filename = switch ($path) { '/' { 'index.html' } '/index.html' { 'index.html' } '/style.css' { 'style.css' } '/theme.css' { 'theme.css' } '/fonts/b-zar.ttf' { 'fonts/b-zar.ttf' } '/fonts/b-zar-bold.ttf' { 'fonts/b-zar-bold.ttf' } '/app.js' { 'app.js' } '/project-notes.js' { 'project-notes.js' } '/pdf-export.js' { 'pdf-export.js' } '/data.js' { 'data.js' } default { $null } }
+                $filename = switch ($path) { '/' { 'index.html' } '/index.html' { 'index.html' } '/style.css' { 'style.css' } '/theme.css' { 'theme.css' } '/server-access.js' { 'server-access.js' } '/server-access.css' { 'server-access.css' } '/fonts/b-zar.ttf' { 'fonts/b-zar.ttf' } '/fonts/b-zar-bold.ttf' { 'fonts/b-zar-bold.ttf' } '/app.js' { 'app.js' } '/project-notes.js' { 'project-notes.js' } '/pdf-export.js' { 'pdf-export.js' } '/data.js' { 'data.js' } default { $null } }
                 if (-not $filename) { Send-Json $response 404 ([ordered]@{ error = 'فایل پیدا نشد.' }); continue }
                 $contentType = if ($filename -eq 'index.html') { 'text/html; charset=utf-8' } elseif ($filename -like '*.css') { 'text/css; charset=utf-8' } elseif ($filename -like '*.ttf') { 'font/ttf' } else { 'application/javascript; charset=utf-8' }
                 Send-Bytes $response 200 ([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot $filename))) $contentType
