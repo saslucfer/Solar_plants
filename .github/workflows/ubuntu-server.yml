@@ -1,7 +1,7 @@
 name: Ubuntu server
 on:
   push:
-    paths: ['ubuntu_server/**', 'deploy/**', 'server-access.*', 'login.*', 'app.js', 'project-notes.js', 'pdf-export.js', 'index.html', '.dockerignore', '.github/workflows/ubuntu-server.yml']
+    paths: ['ubuntu_server/**', 'deploy/**', 'fonts/**', 'theme.css', 'style.css', 'server-access.*', 'login.*', 'app.js', 'project-notes.js', 'pdf-export.js', 'index.html', '.dockerignore', '.github/workflows/ubuntu-server.yml']
   pull_request:
   workflow_dispatch:
 permissions:

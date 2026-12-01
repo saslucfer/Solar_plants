@@ -3,7 +3,7 @@
 
   let data = window.MDL_DATA;
   if (!data || !Array.isArray(data.documents) || !Array.isArray(data.plants)) {
-    document.body.innerHTML = '<main style="padding:3rem;font-family:Tahoma;direction:rtl">فایل داده‌ها بارگذاری نشد. لطفاً فایل refresh-data.ps1 را اجرا کنید.</main>';
+    document.body.innerHTML = '<main style="padding:3rem;font-family:inherit;direction:rtl">فایل داده‌ها بارگذاری نشد. لطفاً فایل refresh-data.ps1 را اجرا کنید.</main>';
     return;
   }
 

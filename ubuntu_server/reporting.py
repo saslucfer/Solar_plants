@@ -63,7 +63,7 @@ def make_pdf(data, notes):
         raise ApiError("مرورگر ساخت گزارش روی سرور نصب نیست.", 503)
     with tempfile.TemporaryDirectory(prefix="AtlasMdlReport-") as temporary:
         folder = Path(temporary)
-        for name in ("b-zar.ttf", "b-zar-bold.ttf"):
+        for name in ("b-nazanin.ttf", "b-nazanin-bold.ttf"):
             shutil.copyfile(ROOT / "fonts" / name, folder / name)
         shutil.copyfile(Path(__file__).parent / "templates" / "report.css", folder / "report.css")
         html = folder / "report.html"

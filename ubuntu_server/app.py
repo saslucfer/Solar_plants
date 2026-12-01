@@ -24,7 +24,7 @@ from .accounts import account_stamp, read_accounts
 from .storage import ApiError, PLANTS, Store, atomic_write, today_jalali
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = {"app.js", "project-notes.js", "pdf-export.js", "server-access.js", "server-access.css", "style.css", "theme.css", "login.css", "login.js", "fonts/b-zar.ttf", "fonts/b-zar-bold.ttf"}
+ASSETS = {"app.js", "project-notes.js", "pdf-export.js", "server-access.js", "server-access.css", "style.css", "theme.css", "login.css", "login.js", "fonts/b-zar.ttf", "fonts/b-zar-bold.ttf", "fonts/b-nazanin.ttf", "fonts/b-nazanin-bold.ttf"}
 
 
 def create_app(config=None):

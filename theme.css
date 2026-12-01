@@ -1,23 +1,23 @@
-/* B Zar comes from the user's supplied archive; Latin document codes keep their own face. */
+/* Bundled B Nazanin regular and bold; unsupported Latin glyphs use the fallback face. */
 @font-face {
-  font-family: "Atlas Persian";
-  src: url("fonts/b-zar.ttf") format("truetype"), local("B Zar"), local("B Nazanin");
+  font-family: "B Nazanin";
+  src: url("fonts/b-nazanin.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+
 }
 @font-face {
-  font-family: "Atlas Persian";
-  src: url("fonts/b-zar-bold.ttf") format("truetype"), local("B Zar Bold"), local("B Nazanin Bold");
+  font-family: "B Nazanin";
+  src: url("fonts/b-nazanin-bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+
 }
 
 :root {
-  --persian-font: "Atlas Persian", "B Nazanin", "B Zar", Tahoma, sans-serif;
+  --persian-font: "B Nazanin", Tahoma, sans-serif;
   --ink: #183a45;
   --muted: #607982;
   --line: #dce7e8;
@@ -26,7 +26,7 @@
   --shadow: 0 6px 24px rgba(21, 57, 66, .045);
 }
 body {
-  font-family: "Atlas Persian", "Segoe UI", Tahoma, sans-serif;
+  font-family: "B Nazanin", Tahoma, sans-serif;
   font-size: 20px;
   line-height: 1.65;
   background: radial-gradient(ellipse at 100% 0, #e5f0ed 0, transparent 45%), var(--bg);
@@ -69,7 +69,7 @@ html[data-connection="disconnected"] .live-dot { background: #91a0a5; box-shadow
   box-shadow: 0 16px 35px #183c4515;
 }
 .hero-copy { padding: 29px 42px 31px; }
-.eyebrow { font-family: "Segoe UI", sans-serif; font-size: 10px; letter-spacing: .18em; }
+.eyebrow { font-family: "B Nazanin", Tahoma, sans-serif; font-size: 10px; letter-spacing: .18em; }
 .hero h1 { font-size: clamp(39px, 4vw, 57px); letter-spacing: 0; line-height: 1.25; margin: 15px 0 10px; }
 .hero h1 em { color: #c7ecdc; }
 .hero p { font-size: 21px; max-width: 590px; color: #c1d8db; line-height: 1.75; }
@@ -128,7 +128,7 @@ main > section:not(.hero) { margin-top: 37px; }
 .overdue-group h4 { font-size: 20px; }
 .overdue-group-count, .overdue-group-empty { font-size: 17px; }
 .overdue-group-empty { color: #7b9095; }
-.overdue-document { font-family: "Atlas Persian", "Segoe UI", Tahoma, sans-serif; font-size: 13px; line-height: 1.65; }
+.overdue-document { font-family: "B Nazanin", Tahoma, sans-serif; font-size: 13px; line-height: 1.65; }
 .overdue-details { font-size: 17px; line-height: 1.6; }
 .overdue-code { font-size: 11px; align-self: center; }
 .overdue-group .overdue-list { margin-top: 8px; }
@@ -141,7 +141,7 @@ main > section:not(.hero) { margin-top: 37px; }
 .text-button { font-size: 18px; }
 .table-note { font-size: 18px; color: #5f7b82; margin: 15px 4px 12px; align-items: start; }
 .note-icon { flex-shrink: 0; margin-top: 7px; }
-.launcher-name { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 13px; white-space: nowrap; }
+.launcher-name { font-family: "B Nazanin", Tahoma, sans-serif; font-size: 13px; white-space: nowrap; }
 .mobile-table-hint { display: none; }
 .table-shell { max-height: 720px; overflow: auto; border-radius: 18px; scrollbar-color: #bacdc8 #f2f7f5; scrollbar-width: thin; }
 table { min-width: 1160px; }
@@ -150,13 +150,13 @@ td { padding: 13px 18px; font-size: 18px; border-bottom-color: #eaf0ee; }
 tbody tr:nth-child(even) { background: #fbfdfc; }
 tbody tr:hover { background: #f0f8f4; }
 .row-num { font-size: 19px; color: #769097; }
-.doc-name { font-family: "Atlas Persian", "Segoe UI", Tahoma, sans-serif; font-size: 13px; line-height: 1.7; }
+.doc-name { font-family: "B Nazanin", Tahoma, sans-serif; font-size: 13px; line-height: 1.7; }
 .doc-plant { font-family: var(--persian-font); font-size: 18px; color: #6b858c; margin-top: 2px; }
-.doc-code, .doc-category { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 12px; }
-.doc-code { font-family: Consolas, "Courier New", monospace; color: #597780; }
+.doc-code, .doc-category { font-family: "B Nazanin", Tahoma, sans-serif; font-size: 12px; }
+.doc-code { font-family: "B Nazanin", Tahoma, sans-serif; color: #597780; }
 .status-control { min-width: 149px; }
 .status-control select { font-size: 18px; padding: 4px 10px 4px 23px; border-radius: 8px; }
-.status-control:after { top: 2px; left: 8px; font-family: "Segoe UI", sans-serif; }
+.status-control:after { top: 2px; left: 8px; font-family: "B Nazanin", Tahoma, sans-serif; }
 .date-cell { min-width: 250px; }
 .date-entry { gap: 6px; }
 .date-entry input { font-family: var(--persian-font); font-size: 21px; width: 125px; padding: 2px 6px; border-color: #cedfda; border-radius: 8px; }
