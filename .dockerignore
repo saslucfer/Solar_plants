@@ -11,6 +11,9 @@
 !server-access.css
 !style.css
 !theme.css
+!login.html
+!login.css
+!login.js
 !deploy/
 !deploy/Dockerfile
 **/__pycache__/

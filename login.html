@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103f47">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="ورود امن کاربران و مدیر سامانهٔ اطلس مدارک نیروگاه‌های خورشیدی">
+  <title>ورود به سامانه | اطلس مدارک</title>
+  <link rel="preload" href="/fonts/b-zar.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/login.css">
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true"><defs>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="document" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8m-8 4h5"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M4 3v17h17M8 15v-4m5 4V7m5 8v-6"/></symbol>
+  </defs></svg>
+  <main class="login-layout">
+    <section class="access-panel" aria-labelledby="login-title">
+      <a class="brand" href="/login" aria-label="اطلس مدارک، صفحهٔ ورود">
+        <span class="brand-mark"><svg class="icon"><use href="#sun"/></svg></span>
+        <span><strong>اطلس مدارک</strong><small>پایش پروژه‌های خورشیدی</small></span>
+      </a>
+      <div class="login-content">
+        <p class="eyebrow">به فضای کاری خود خوش آمدید</p>
+        <h1 id="login-title">ورود به سامانه</h1>
+        <p class="intro">نوع حساب خود را انتخاب کنید و وارد داشبورد شوید.</p>
+        <form id="login-form" aria-describedby="login-feedback">
+          <fieldset class="account-types">
+            <legend class="sr-only">نوع حساب</legend>
+            <label class="account-option"><input type="radio" name="role" value="user" checked><span><svg class="icon"><use href="#user"/></svg>ورود کاربر</span></label>
+            <label class="account-option"><input type="radio" name="role" value="admin"><span><svg class="icon"><use href="#shield"/></svg>ورود مدیر</span></label>
+          </fieldset>
+          <p id="role-description" class="role-description">مشاهدهٔ وضعیت مدارک، یادداشت‌ها و دریافت گزارش‌ها</p>
+          <label class="field-label" for="username">نام کاربری</label>
+          <div class="input-wrap"><svg class="icon input-icon" aria-hidden="true"><use href="#user"/></svg><input id="username" name="username" type="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="نام کاربری خود را وارد کنید" required></div>
+          <label class="field-label" for="password">رمز عبور</label>
+          <div class="input-wrap password-wrap"><svg class="icon input-icon" aria-hidden="true"><use href="#lock"/></svg><input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="1000" placeholder="رمز عبور خود را وارد کنید" required><button id="password-toggle" class="password-toggle" type="button" aria-label="نمایش رمز عبور" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#eye"/></svg></button></div>
+          <p id="login-feedback" class="feedback" role="status" aria-live="polite">در حال آماده‌سازی ورود امن…</p>
+          <button id="login-submit" class="submit-button" type="submit" disabled><span class="spinner" aria-hidden="true" hidden></span><span id="submit-label">ورود به داشبورد</span></button>
+          <p class="account-help">برای دریافت یا بازیابی اطلاعات ورود، با مدیر سامانه تماس بگیرید.</p>
+        </form>
+      </div>
+      <footer class="access-footer"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><span>دسترسی متناسب با نقش شما، اطلاعات در یک فضای مشترک</span></footer>
+    </section>
+    <aside class="story-panel" aria-labelledby="story-title">
+      <div class="story-top"><span class="workspace-label">سامانهٔ مدیریت مدارک</span><span class="mdl-label" lang="en" dir="ltr">SOLAR / MDL</span></div>
+      <div class="story-heading"><p class="story-kicker">انرژی روشن، مدیریت منسجم</p><h2 id="story-title">همهٔ مدارک،<br>در یک نگاه<span>.</span></h2><p>از آخرین وضعیت یک مدرک تا تصویر کامل پروژه؛<br>همراه تیم شما در مسیر پیشرفت نیروگاه‌ها.</p></div>
+      <div class="solar-scene" aria-hidden="true">
+        <div class="sun-orbit orbit-outer"></div><div class="sun-orbit orbit-inner"></div><div class="scene-sun"></div>
+        <svg class="solar-landscape" viewBox="0 0 720 340" fill="none">
+          <path d="M0 235 123 172l122 49 151-93 156 81 168-32v163H0Z" fill="#245b60"/>
+          <path d="m0 272 203-62 143 65 216-41 158 46v60H0Z" fill="#1a4b51"/>
+          <g stroke="#8fd1c4" stroke-width="2" stroke-linejoin="round">
+            <path d="m76 197 173-35 47 104-185 37Z" fill="#133e49"/>
+            <path d="m87 221 175-35m-164 60 175-35m-164 60 175-35m-164 60 175-35M118 189l39 104m4-112 41 102m2-111 43 102" opacity=".6"/>
+            <path d="M136 300v29m134-58v29" stroke="#5d9c95" stroke-width="5"/>
+            <path d="m344 214 167-34 45 97-180 37Z" fill="#133e49"/>
+            <path d="m355 237 169-34m-158 57 169-34m-158 57 169-34M386 205l39 99m2-107 41 98m1-107 42 98" opacity=".6"/>
+            <path d="M401 310v24m132-53v25" stroke="#5d9c95" stroke-width="5"/>
+            <path d="m534 148 111-22 29 62-117 24Z" fill="#133e49"/>
+            <path d="m544 168 111-22m-102 44 112-22m-97-26 24 61m13-69 27 60" opacity=".6"/>
+          </g>
+          <path d="M28 331h664" stroke="#82b8ac" opacity=".25"/>
+        </svg>
+        <div class="scene-badge"><span class="badge-icon"><svg class="icon"><use href="#document"/></svg></span><span><strong>از جزئیات تا نمای کلی</strong><small>مدارک، پیگیری‌ها و گزارش‌ها در کنار هم</small></span></div>
+      </div>
+      <div class="story-features"><span><svg class="icon" aria-hidden="true"><use href="#document"/></svg>پیگیری وضعیت مدارک</span><span><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>گزارش یکپارچهٔ پروژه‌ها</span></div>
+    </aside>
+  </main>
+</body>
+</html>

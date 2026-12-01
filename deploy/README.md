@@ -1,6 +1,6 @@
 # Ubuntu / ParsPack deployment
 
-This backend runs without Windows or Microsoft Excel. The dashboard is publicly viewable; document and note changes require the administrator password. Saved notes and PDF reports are also publicly readable. Raw Excel downloads require administrator access.
+This backend runs without Windows or Microsoft Excel. A Persian login page protects the dashboard and every data endpoint. It has two separate username/password accounts: a user can view documents, notes and PDF reports; an administrator can also edit document status/dates, save project notes and download raw Excel workbooks. Roles are enforced on the server.
 
 ## 1. Prepare the server
 
@@ -34,15 +34,16 @@ To use a public IP before domain DNS is ready, set `SITE_ADDRESS=YOUR_SERVER_IP`
 
 To keep the IP working while also preparing a domain, use `CADDY_CONFIG_FILE=./Caddyfile.ip-and-domain`, `SITE_ADDRESS=YOUR_SERVER_IP`, `DASHBOARD_DOMAIN=your-domain.ir`, and leave `PUBLIC_ORIGIN=` empty. Caddy serves only these configured hosts; write requests must match the current request's origin and pass the session's CSRF check. Domain certificate requests retry automatically while DNS is pending. Once its A record reaches the server, Caddy can validate and activate the domain without another application change. The IP keeps its separate certificate.
 
-## 3. Start and set the password
+## 3. Start and configure both accounts
 
 ```bash
 sudo bash /opt/solar-plants/deploy/start-ubuntu.sh
 cd /opt/solar-plants/deploy
-sudo docker compose exec app python -m ubuntu_server.manage set-password
+sudo docker compose exec app python -m ubuntu_server.manage set-account admin --username admin
+sudo docker compose exec app python -m ubuntu_server.manage set-account user --username user
 ```
 
-The password command prompts securely; it does not put the password in a URL, Git file, command argument or log. It stores a password hash in the data folder. Changing the password revokes earlier administrator sessions. Visit the HTTPS dashboard and use “ورود مدیر” to edit. Guests can view project data and download the full PDF, but cannot change it.
+Each command prompts for a password and confirmation; use different passwords of at least 12 characters. Passwords never go in URLs, Git files, command arguments or logs. Only password hashes and usernames are saved in `data/.accounts.json`. There are no built-in passwords and no public registration. Visit `/login`, choose the matching account type, and enter its username and password. Changing an account's username or password revokes its earlier sessions without signing out the other account. `set-password` remains an alias for changing the administrator account's password. Old password-only administrator sessions cannot authenticate to the new dashboard; configure the two accounts before restarting an upgraded deployment.
 
 ```bash
 sudo docker compose ps

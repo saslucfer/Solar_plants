@@ -8,9 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from lxml import etree
-from werkzeug.security import generate_password_hash
-
 from ubuntu_server.app import create_app
+from ubuntu_server.accounts import ACCOUNT_FILE, read_accounts, set_account
 from ubuntu_server.reporting import render_html
 from ubuntu_server.storage import ApiError, PLANTS, SS, Store, Workbook, normalize_date, today_jalali, TO_PERSIAN
 
@@ -75,7 +74,9 @@ class BackendTests(unittest.TestCase):
         self.app = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": False, "PUBLIC_ORIGIN": "http://localhost"})
         self.client = self.app.test_client()
         self.password = "Synthetic test password 1234"
-        (self.folder / ".admin-password.hash").write_text(generate_password_hash(self.password))
+        set_account(self.folder, "admin", "admin", self.password)
+        self.user_password = "Synthetic user password 5678"
+        set_account(self.folder, "user", "user", self.user_password)
 
     def tearDown(self):
         self.temporary.cleanup()
@@ -84,10 +85,11 @@ class BackendTests(unittest.TestCase):
         token = self.client.get("/api/session").json["csrfToken"]
         return {"Origin": "http://localhost", "X-CSRF-Token": token}
 
-    def login(self):
-        result = self.client.post("/api/session", json={"password": self.password}, headers=self.request_headers())
+    def login(self, role="admin"):
+        result = self.client.post("/api/session", json={"username": role, "password": self.password if role == "admin" else self.user_password, "role": role}, headers=self.request_headers())
         self.assertEqual(result.status_code, 200)
-        self.assertTrue(result.json["canEdit"])
+        self.assertEqual(result.json["canEdit"], role == "admin")
+        self.assertEqual(result.json["role"], role)
         return {"Origin": "http://localhost", "X-CSRF-Token": result.json["csrfToken"]}
 
     def document_request(self, doc, **overrides):
@@ -134,9 +136,9 @@ class BackendTests(unittest.TestCase):
         self.assertTrue(list((self.folder / "workbook-backups").glob("*/*.xlsx")))
 
     def test_guest_cannot_modify_and_admin_can_login_edit_logout(self):
-        doc = self.client.get("/api/data").json["data"]["documents"][0]
+        doc = self.store.snapshot()["data"]["documents"][0]
         self.assertFalse(self.client.get("/api/session").json["canEdit"])
-        self.assertEqual(self.client.post("/api/document", json=self.document_request(doc)).status_code, 403)
+        self.assertEqual(self.client.post("/api/document", json=self.document_request(doc)).status_code, 401)
         self.assertEqual(self.client.post("/api/document", json=self.document_request(doc), headers=self.request_headers()).status_code, 401)
         headers = self.login()
         result = self.client.post("/api/document", json=self.document_request(doc), headers=headers)
@@ -151,7 +153,7 @@ class BackendTests(unittest.TestCase):
         value = dict(plantId="natanz", kind="note", body="توضیحات")
         self.assertEqual(self.client.post("/api/notes", json=value, headers={**headers, "Origin": "https://elsewhere.example"}).status_code, 403)
         self.assertEqual(self.client.post("/api/notes", json=value, headers={"Origin": "http://localhost"}).status_code, 403)
-        (self.folder / ".admin-password.hash").write_text(generate_password_hash("Replacement test password"))
+        set_account(self.folder, "admin", "admin", "Replacement test password")
         self.assertFalse(self.client.get("/api/session").json["canEdit"])
         self.assertEqual(self.client.post("/api/notes", json=value, headers=headers).status_code, 401)
 
@@ -165,7 +167,7 @@ class BackendTests(unittest.TestCase):
         conflict = self.client.post("/api/notes", json={**body, "id": first["id"], "expectedRevision": 1}, headers=headers)
         self.assertEqual(conflict.status_code, 409)
         fresh_app = create_app({"TESTING": True, "DATA_DIR": self.folder, "SESSION_COOKIE_SECURE": False, "PUBLIC_ORIGIN": "http://localhost"})
-        self.assertEqual(len(fresh_app.test_client().get("/api/notes").json["notes"]), 2)
+        self.assertEqual(len(fresh_app.extensions["atlas_store"].notes()["notes"]), 2)
         self.assertTrue((self.folder / "project-notes.json.bak").exists())
         self.assertNotEqual(first["plantId"], second["plantId"])
 
@@ -177,7 +179,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(result.status_code, 500)
         self.assertEqual(path.read_text(), "not valid json")
 
-    def test_report_all_plants_safe_text_and_public_download(self):
+    def test_report_all_plants_safe_text_and_authenticated_download(self):
         self.store.save_note(dict(plantId="shahreza", kind="report", body="END-REPORT <script>alert(1)</script>"))
         data = self.store.snapshot()["data"]
         html = render_html(data, self.store.notes()["notes"], datetime(2026, 11, 30, tzinfo=timezone.utc))
@@ -187,10 +189,67 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(len(parsed.xpath('//article[@class="note"]')), 1)
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
+        self.assertEqual(self.client.get("/api/report.pdf").status_code, 401)
+        self.login("user")
         with patch("ubuntu_server.reporting.make_pdf", return_value=b"%PDF-1.7\nfixture"):
             response = self.client.get("/api/report.pdf")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "application/pdf")
+
+    def test_login_gate_covers_dashboard_and_every_data_endpoint(self):
+        for path in ("/", "/index.html"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers["Location"], "/login")
+        for path in ("/api/data", "/api/version", "/api/notes", "/api/report.pdf", "/api/workbooks/ali-abad", "/data.js"):
+            self.assertEqual(self.client.get(path).status_code, 401, path)
+        for path in ("/login", "/login.css"):
+            with self.client.get(path) as response:
+                self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/healthz").status_code, 200)
+        self.login()
+        self.assertEqual(self.client.get("/login").headers["Location"], "/")
+        with self.client.get("/index.html") as response:
+            self.assertEqual(response.status_code, 200)
+
+    def test_user_can_read_but_cannot_write_or_download_workbooks(self):
+        headers = self.login("user")
+        data = self.client.get("/api/data").json["data"]
+        self.assertEqual(len(data["documents"]), 27)
+        self.assertEqual(self.client.get("/data.js").status_code, 200)
+        self.assertEqual(self.client.get("/api/notes").status_code, 200)
+        self.assertEqual(self.client.get("/api/workbooks/ali-abad").status_code, 403)
+        self.assertEqual(self.client.post("/api/document", json=self.document_request(data["documents"][0]), headers=headers).status_code, 403)
+        self.assertEqual(self.client.post("/api/notes", json={"plantId": "natanz", "body": "forbidden"}, headers=headers).status_code, 403)
+        with self.client.session_transaction() as session:
+            session["account_role"] = "admin"
+        self.assertFalse(self.client.get("/api/session").json["authenticated"])
+        self.assertEqual(self.client.get("/api/data").status_code, 401)
+
+    def test_credentials_cannot_select_or_escalate_another_role(self):
+        for body in ({"username": "user", "password": self.user_password, "role": "admin"}, {"username": "missing", "password": self.password}, {"username": "admin", "password": self.user_password}):
+            result = self.client.post("/api/session", json=body, headers=self.request_headers())
+            self.assertEqual(result.status_code, 401)
+        self.assertEqual(self.client.post("/api/session", json={"password": self.password}, headers=self.request_headers()).status_code, 400)
+        with self.assertRaises(ValueError):
+            set_account(self.folder, "user", "ADMIN", self.user_password)
+
+    def test_account_changes_revoke_only_the_affected_sessions(self):
+        self.login()
+        set_account(self.folder, "user", "viewer", "Replacement user password")
+        self.assertTrue(self.client.get("/api/session").json["canEdit"])
+        set_account(self.folder, "admin", "owner", self.password)
+        self.assertFalse(self.client.get("/api/session").json["authenticated"])
+        (self.folder / ACCOUNT_FILE).write_text("invalid")
+        self.assertEqual(self.client.get("/api/data").status_code, 503)
+        with self.assertRaises(ApiError):
+            set_account(self.folder, "admin", "admin", self.password)
+        self.assertEqual((self.folder / ACCOUNT_FILE).read_text(), "invalid")
+
+    def test_login_attempts_are_limited(self):
+        for _ in range(5):
+            self.assertEqual(self.client.post("/api/session", json={"username": "admin", "password": "wrong"}, headers=self.request_headers()).status_code, 401)
+        self.assertEqual(self.client.post("/api/session", json={"username": "admin", "password": self.password}, headers=self.request_headers()).status_code, 429)
 
     def test_private_files_not_served_and_date_validation(self):
         for path in ("/.git/config", "/data/project-notes.json", "/project-notes.json", "/.session-secret", "/ubuntu_server/app.py"):

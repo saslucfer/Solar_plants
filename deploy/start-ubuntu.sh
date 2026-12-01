@@ -36,4 +36,4 @@ chmod 700 -- "$repo_dir/data"
 cd -- "$script_dir"
 docker compose config --quiet
 docker compose up -d --build --wait
-printf '\nDashboard started. Set the administrator password with:\n  cd %s && sudo docker compose exec app python -m ubuntu_server.manage set-password\n' "$script_dir"
+printf '\nDashboard started. Configure both login accounts with:\n  cd %s\n  sudo docker compose exec app python -m ubuntu_server.manage set-account admin --username admin\n  sudo docker compose exec app python -m ubuntu_server.manage set-account user --username user\n' "$script_dir"

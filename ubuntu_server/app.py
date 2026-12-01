@@ -14,15 +14,17 @@ from io import BytesIO
 from pathlib import Path
 
 from filelock import Timeout
-from flask import Flask, jsonify, request, send_file, session
+from flask import Flask, jsonify, redirect, request, send_file, session
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from .accounts import account_stamp, read_accounts
 
 from .storage import ApiError, PLANTS, Store, atomic_write, today_jalali
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = {"index.html", "app.js", "project-notes.js", "pdf-export.js", "server-access.js", "server-access.css", "style.css", "theme.css", "fonts/b-zar.ttf", "fonts/b-zar-bold.ttf"}
+ASSETS = {"app.js", "project-notes.js", "pdf-export.js", "server-access.js", "server-access.css", "style.css", "theme.css", "login.css", "login.js", "fonts/b-zar.ttf", "fonts/b-zar-bold.ttf"}
 
 
 def create_app(config=None):
@@ -54,6 +56,7 @@ def create_app(config=None):
     attempts = {}
     attempts_lock = threading.Lock()
     pdf_slot = threading.BoundedSemaphore(1)
+    dummy_password_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     def throttle(group, limit, seconds):
         now = time.monotonic()
@@ -68,27 +71,34 @@ def create_app(config=None):
                 raise ApiError("تعداد درخواست‌ها زیاد است؛ چند دقیقه بعد دوباره تلاش کنید.", 429)
             attempts[key] = (start, count + 1)
 
-    def password_hash():
-        path = store.folder / ".admin-password.hash"
-        return path.read_text().strip() if path.exists() else ""
+    def current_account():
+        role = session.get("account_role")
+        account = read_accounts(store.folder).get(role)
+        if account and hmac.compare_digest(str(session.get("account_stamp", "")), account_stamp(role, account)):
+            return dict(role=role, username=account["username"])
+        return None
 
-    def password_stamp():
-        value = password_hash()
-        return hashlib.sha256(value.encode()).hexdigest() if value else ""
-
-    def authenticated():
-        stamp = password_stamp()
-        return bool(stamp and hmac.compare_digest(str(session.get("admin", "")), stamp))
+    def require_account():
+        if not current_account():
+            raise ApiError("برای مشاهدهٔ داشبورد، وارد حساب کاربری خود شوید.", 401)
 
     def require_admin():
-        if not authenticated():
-            raise ApiError("برای ویرایش اطلاعات، ابتدا به‌عنوان مدیر وارد شوید.", 401)
+        require_account()
+        if current_account()["role"] != "admin":
+            raise ApiError("این عملیات فقط برای مدیر سامانه مجاز است.", 403)
 
     def session_payload():
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(32)
-        authorized = authenticated()
-        return dict(hosted=True, canEdit=authorized, authenticated=authorized, csrfToken=session["csrf"], passwordConfigured=bool(password_hash()))
+        account = current_account()
+        return dict(hosted=True, loginRequired=True, canEdit=bool(account and account["role"] == "admin"), authenticated=bool(account), role=account["role"] if account else None, username=account["username"] if account else None, csrfToken=session["csrf"], passwordConfigured=bool(read_accounts(store.folder)))
+
+    @app.before_request
+    def protect_dashboard():
+        if request.path in {"/", "/index.html"} and not current_account():
+            return redirect("/login")
+        if (request.path.startswith("/api/") and request.path != "/api/session") or request.path == "/data.js":
+            require_account()
 
     @app.before_request
     def protect_writes():
@@ -140,15 +150,19 @@ def create_app(config=None):
     def login():
         throttle("login", 5, 900)
         body = request.get_json()
-        if not isinstance(body, dict) or not isinstance(body.get("password"), str) or len(body["password"]) > 1000:
-            raise ApiError("رمز ورود معتبر نیست.")
-        hashed = password_hash()
-        if not hashed:
-            raise ApiError("رمز مدیر هنوز روی سرور تنظیم نشده است.", 503)
-        if not check_password_hash(hashed, body["password"]):
-            raise ApiError("رمز ورود نادرست است.", 401)
+        if not isinstance(body, dict) or not isinstance(body.get("username"), str) or not isinstance(body.get("password"), str) or len(body["password"]) > 1000 or len(body["username"]) > 64:
+            raise ApiError("نام کاربری و رمز عبور را وارد کنید.")
+        accounts = read_accounts(store.folder)
+        if not accounts:
+            raise ApiError("حساب‌های سامانه هنوز تنظیم نشده‌اند؛ با مدیر تماس بگیرید.", 503)
+        match = next(((role, account) for role, account in accounts.items() if account["username"].casefold() == body["username"].strip().casefold()), None)
+        valid = check_password_hash(match[1]["passwordHash"] if match else dummy_password_hash, body["password"])
+        if not match or not valid or (body.get("role") is not None and body["role"] != match[0]):
+            raise ApiError("نام کاربری یا رمز عبور با نوع حساب انتخاب‌شده مطابقت ندارد.", 401)
+        role, account = match
         session.clear()
-        session["admin"] = password_stamp()
+        session["account_role"] = role
+        session["account_stamp"] = account_stamp(role, account)
         session.permanent = True
         with attempts_lock:
             attempts.pop(("login", request.remote_addr), None)
@@ -218,8 +232,16 @@ def create_app(config=None):
         return app.response_class("window.MDL_DATA = " + json.dumps(value, ensure_ascii=False) + ";", mimetype="application/javascript")
 
     @app.get("/")
+    @app.get("/index.html")
     def index():
         return send_file(ROOT / "index.html")
+
+    @app.get("/login")
+    @app.get("/login.html")
+    def login_page():
+        if current_account():
+            return redirect("/")
+        return send_file(ROOT / "login.html")
 
     @app.get("/<path:filename>")
     def asset(filename):

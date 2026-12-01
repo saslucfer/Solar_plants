@@ -10,7 +10,7 @@ COPY ubuntu_server/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY ubuntu_server/ /app/ubuntu_server/
 COPY fonts/ /app/fonts/
-COPY index.html app.js project-notes.js pdf-export.js server-access.js server-access.css style.css theme.css /app/
+COPY index.html app.js project-notes.js pdf-export.js server-access.js server-access.css style.css theme.css login.html login.css login.js /app/
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
