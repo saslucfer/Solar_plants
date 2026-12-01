@@ -21,7 +21,7 @@
     toggle.setAttribute('aria-pressed',String(visible));toggle.setAttribute('aria-label',visible?'پنهان کردن رمز عبور':'نمایش رمز عبور');
   });
   form.querySelectorAll('input[name=role]').forEach(input=>input.addEventListener('change',()=>{
-    document.getElementById('role-description').textContent=input.value==='admin'?'مدیریت وضعیت مدارک، تاریخ‌ها و یادداشت‌های پروژه‌ها':'مشاهدهٔ وضعیت مدارک، یادداشت‌ها و دریافت گزارش‌ها';
+    document.getElementById('role-description').textContent=input.value==='admin'?'مدیریت وضعیت مدارک، تاریخ‌ها و یادداشت‌های پروژه‌ها':'مشاهدۀ وضعیت مدارک، یادداشت‌ها و دریافت گزارش‌ها';
     password.value='';message('');
   }));
   form.addEventListener('submit',async event=>{
